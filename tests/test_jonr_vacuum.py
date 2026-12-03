@@ -200,3 +200,52 @@ class TestXtlCloudMap(unittest.TestCase):
         self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
         ihdr_w, ihdr_h = struct.unpack(">II", png[16:24])
         self.assertEqual((ihdr_w, ihdr_h), (8, 8))
+
+    def test_xtl_map_coordinate_transform_and_trace_flags(self) -> None:
+        # 10x12 crop inside an 800x800 canvas:
+        # x_origin = yMax = 353, y_origin = totalHeight - xMin - height = 800 - 308 - 12 = 480
+        width, height = 10, 12
+        grid = bytes([3] * (width * height))
+        lz4_map = _encode_lz4_literals(grid)
+        trace_raw = b"".join(
+            [
+                struct.pack("<HHhB", 355, 483, 120, 0x02),
+                struct.pack("<HHhB", 357, 485, -45, 0x0A),
+                struct.pack("<HHhB", 359, 486, 5, 0x80),
+            ]
+        )
+        lz4_trace = _encode_lz4_literals(trace_raw)
+
+        f0 = json.dumps(
+            {
+                "width": width,
+                "height": height,
+                "totalWidth": 800,
+                "totalHeight": 800,
+                "xMin": 308,
+                "yMax": 353,
+                "chargePos": {"x": 356, "y": 484, "a": -17998},
+                "map": base64.b64encode(lz4_map).decode("ascii"),
+            }
+        )
+        f1 = json.dumps(
+            {
+                "trace": base64.b64encode(lz4_trace).decode("ascii"),
+                "lz4Len": len(trace_raw),
+            }
+        )
+        f2 = json.dumps({"x": 357, "y": 484, "a": 5})
+
+        bundle = json.dumps({"mapId": 1, "fields": [f0, f1, f2]}).encode("utf-8")
+        parsed = parse_xtl_map_bundle(bundle)
+        self.assertIsNotNone(parsed)
+        assert parsed is not None
+        self.assertEqual(parsed.charger_pos, (3.0, 4.0))
+        self.assertEqual(parsed.robot_pos, (4.0, 4.0))
+        self.assertEqual(parsed.clean_path, [(2.0, 3.0), (4.0, 5.0), (6.0, 6.0)])
+        self.assertEqual(parsed.clean_path_flags, [0x02, 0x0A, 0x80])
+
+        png = render_map_png(parsed, scale=2)
+        self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
+        ihdr_w, ihdr_h = struct.unpack(">II", png[16:24])
+        self.assertEqual((ihdr_w, ihdr_h), (20, 24))

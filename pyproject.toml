@@ -1,6 +1,6 @@
 [project]
 name = "ha-jonr-vacuum"
-version = "1.0.1"
+version = "1.0.2"
 description = "Home Assistant custom integration for local miIO / MIoT v4 control of Jonr P20 Pro (xtl.vacuum.xm2216)"
 requires-python = ">=3.12"
 

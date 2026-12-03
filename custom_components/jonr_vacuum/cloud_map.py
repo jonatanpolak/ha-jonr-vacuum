@@ -219,6 +219,7 @@ class ParsedXTLMap:
     charger_pos: tuple[float, float] | None = None
     robot_pos: tuple[float, float] | None = None
     clean_path: list[tuple[float, float]] = field(default_factory=list)
+    clean_path_flags: list[int] = field(default_factory=list)
     map_name: str | None = None
 
 
@@ -293,6 +294,7 @@ def parse_xtl_map_bundle(
 
     x_min = float(f0.get("xMin") or 0.0)
     y_max = float(f0.get("yMax") or 0.0)
+    total_height = float(f0.get("totalHeight") or 0.0)
     map_b64 = f0.get("map")
     if not isinstance(map_b64, str) or not (map_comp := _decode_b64(map_b64)):
         return None
@@ -316,15 +318,19 @@ def parse_xtl_map_bundle(
             else:
                 grid[dst_row + x] = min(255, 10 + px)
 
+    x_origin = y_max
+    y_origin = (total_height - x_min - float(height)) if total_height > 0 else x_min
+
     def to_local(pt: tuple[float, float] | None) -> tuple[float, float] | None:
         if pt is None:
             return None
-        return (pt[1] - y_max, pt[0] - x_min)
+        return (pt[0] - x_origin, pt[1] - y_origin)
 
     charger = to_local(_parse_point(f0.get("chargePos")))
     robot = to_local(_parse_point(fields[2])) if len(fields) > 2 else None
 
     clean_path: list[tuple[float, float]] = []
+    clean_path_flags: list[int] = []
     if len(fields) > 1 and isinstance(f1 := _decode_json_container(fields[1]), dict):
         if isinstance(trace_b64 := f1.get("trace"), str) and (
             trace_comp := _decode_b64(trace_b64)
@@ -332,8 +338,9 @@ def parse_xtl_map_bundle(
             lz4_len = int(f1["lz4Len"]) if f1.get("lz4Len") is not None else None
             if trace_raw := decode_lz4_block(trace_comp, expected_length=lz4_len):
                 for idx in range(0, len(trace_raw) - 6, 7):
-                    wx, wy = struct.unpack_from("<HH", trace_raw, idx)
-                    clean_path.append((float(wy) - y_max, float(wx) - x_min))
+                    wx, wy, _angle, flag = struct.unpack_from("<HHhB", trace_raw, idx)
+                    clean_path.append((float(wx) - x_origin, float(wy) - y_origin))
+                    clean_path_flags.append(flag)
 
     rooms: list[DecodedRoom] = []
     seen_ids: set[int] = set()
@@ -367,6 +374,7 @@ def parse_xtl_map_bundle(
         charger_pos=charger,
         robot_pos=robot,
         clean_path=clean_path,
+        clean_path_flags=clean_path_flags,
         map_name=active_map_name,
     )
 
@@ -438,10 +446,55 @@ def render_map_png(parsed: ParsedXTLMap, *, scale: int = 2) -> bytes:
                 rgb[off + 1] = color[1]
                 rgb[off + 2] = color[2]
 
-    for pt in parsed.clean_path:
-        draw_dot(pt, (255, 255, 255), max(1, s // 2))
-    draw_dot(parsed.charger_pos, (46, 204, 113), max(2, s * 2))
-    draw_dot(parsed.robot_pos, (255, 72, 88), max(3, s * 2 + 1))
+    def blend_px(px_x: int, py: int, color: tuple[int, int, int], alpha: float) -> None:
+        if 0 <= px_x < w and 0 <= py < h:
+            off = (py * w + px_x) * 3
+            inv = 1.0 - alpha
+            rgb[off] = int(rgb[off] * inv + color[0] * alpha)
+            rgb[off + 1] = int(rgb[off + 1] * inv + color[1] * alpha)
+            rgb[off + 2] = int(rgb[off + 2] * inv + color[2] * alpha)
+
+    def draw_line(
+        p0: tuple[float, float],
+        p1: tuple[float, float],
+        color: tuple[int, int, int],
+        alpha: float,
+    ) -> None:
+        x0, y0 = int(round(p0[0] * s)), int(round(p0[1] * s))
+        x1, y1 = int(round(p1[0] * s)), int(round(p1[1] * s))
+        dx, dy = abs(x1 - x0), abs(y1 - y0)
+        sx = 1 if x0 < x1 else -1
+        sy = 1 if y0 < y1 else -1
+        err = dx - dy
+        while True:
+            blend_px(x0, y0, color, alpha)
+            if x0 == x1 and y0 == y1:
+                break
+            e2 = 2 * err
+            if e2 > -dy:
+                err -= dy
+                x0 += sx
+            if e2 < dx:
+                err += dx
+                y0 += sy
+
+    if len(parsed.clean_path) == 1:
+        draw_dot(parsed.clean_path[0], (255, 255, 255), max(1, s // 2))
+    else:
+        for i in range(1, len(parsed.clean_path)):
+            p0 = parsed.clean_path[i - 1]
+            p1 = parsed.clean_path[i]
+            if (p1[0] - p0[0]) ** 2 + (p1[1] - p0[1]) ** 2 > 144:
+                continue
+            flag = parsed.clean_path_flags[i] if i < len(parsed.clean_path_flags) else 0
+            if flag & 0x80:
+                draw_line(p0, p1, (220, 230, 245), 0.35)
+            else:
+                draw_line(p0, p1, (255, 255, 255), 0.85)
+
+    draw_dot(parsed.charger_pos, (46, 204, 113), max(3, s * 2 + 1))
+    draw_dot(parsed.robot_pos, (255, 255, 255), max(2, s * 2))
+    draw_dot(parsed.robot_pos, (255, 72, 88), max(2, s * 2 - 1))
 
     scanlines = bytearray()
     row_stride = w * 3
