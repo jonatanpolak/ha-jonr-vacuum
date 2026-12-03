@@ -1,0 +1,196 @@
+clean_rooms:
+  name: Clean rooms
+  description: Clean selected room IDs (MIoT 17.1 clean-type 3).
+  fields:
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+    room_ids:
+      name: Room IDs
+      description: List of integer room IDs (e.g. [3, 4]).
+      required: true
+      example: "[3, 4]"
+      selector:
+        object:
+    clean_count:
+      name: Clean passes
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 2
+          mode: box
+    stop_first:
+      name: Stop active task first
+      default: true
+      selector:
+        boolean:
+
+clean_zone:
+  name: Clean zone
+  description: Clean a rectangular zone (4-int [x1, y1, x2, y2] or 8-int polygon, 5 cm per unit).
+  fields:
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+    coordinates:
+      name: Coordinates
+      required: true
+      example: "[300, 400, 360, 460]"
+      selector:
+        object:
+    clean_count:
+      name: Clean passes
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 2
+          mode: box
+    stop_first:
+      name: Stop active task first
+      default: true
+      selector:
+        boolean:
+
+clean_spot:
+  name: Clean spot
+  description: Clean around the robot's current location (MIoT 17.1 clean-type 6).
+  fields:
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+    clean_count:
+      name: Clean passes
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 2
+          mode: box
+    stop_first:
+      name: Stop active task first
+      default: true
+      selector:
+        boolean:
+
+stop_clean:
+  name: Stop and clear task
+  description: Send MIoT 17.3 stop-clean to fully end an open or paused cleaning task.
+  fields:
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+
+reset_consumable:
+  name: Reset consumable counter
+  description: Reset wear percentage for a brush, filter, mop pad, or dust bag.
+  fields:
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+    consumable:
+      name: Consumable
+      required: true
+      selector:
+        select:
+          options:
+            - sideBrush
+            - rollBrush
+            - filter
+            - mop
+            - engineSensor
+            - dustbag
+            - mopCleaningTrough
+
+manual_control:
+  name: Manual drive control
+  description: Send directional remote control command (MIoT 17.49).
+  fields:
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+    direction:
+      name: Direction
+      required: true
+      selector:
+        select:
+          options:
+            - stop
+            - forward
+            - backward
+            - left
+            - right
+
+set_dnd_schedule:
+  name: Set Do Not Disturb schedule
+  description: Configure DND window and whether dust empty / mop drying are suppressed.
+  fields:
+    entry_id:
+      name: Config entry ID
+      required: false
+      selector:
+        text:
+    enabled:
+      name: Enabled
+      required: true
+      selector:
+        boolean:
+    start_hour:
+      name: Start hour
+      required: true
+      default: 22
+      selector:
+        number:
+          min: 0
+          max: 23
+          mode: box
+    start_minute:
+      name: Start minute
+      required: true
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 59
+          mode: box
+    end_hour:
+      name: End hour
+      required: true
+      default: 8
+      selector:
+        number:
+          min: 0
+          max: 23
+          mode: box
+    end_minute:
+      name: End minute
+      required: true
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 59
+          mode: box
+    not_dust:
+      name: Suppress auto dust collection
+      default: false
+      selector:
+        boolean:
+    not_dry:
+      name: Suppress mop drying
+      default: false
+      selector:
+        boolean:

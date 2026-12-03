@@ -1,0 +1,403 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Połącz Jonr P20 Pro",
+        "description": "Podaj lokalny adres IP oraz 32-znakowy token miIO odkurzacza Jonr.",
+        "data": {
+          "host": "Adres IP robota",
+          "token": "32-znakowy token miIO",
+          "port": "Port UDP",
+          "name": "Nazwa urządzenia"
+        }
+      },
+      "reconfigure": {
+        "title": "Rekonfiguracja Jonr P20 Pro",
+        "description": "Zaktualizuj adres IP, token miIO lub port UDP.",
+        "data": {
+          "host": "Adres IP robota",
+          "token": "32-znakowy token miIO",
+          "port": "Port UDP"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nie udało się połączyć z robotem przez UDP/54321.",
+      "invalid_auth": "Nieprawidłowy token miIO (błąd sumy kontrolnej lub odszyfrowania).",
+      "invalid_token": "Token musi składać się z dokładnie 32 znaków szesnastkowych.",
+      "unknown": "Nieoczekiwany błąd."
+    },
+    "abort": {
+      "already_configured": "Odkurzacz jest już skonfigurowany.",
+      "unique_id_mismatch": "Adres MAC/model nie pasuje do istniejącego wpisu."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje Jonr Vacuum",
+        "data": {
+          "scan_interval": "Interwał odpytywania (sekundy)",
+          "chunk_size": "Rozmiar paczki właściwości MIoT (1-16)",
+          "rooms_map": "Nazwy pokoi (np. 3=Salon, 4=Kuchnia)",
+          "cloud_region": "Region Xiaomi Cloud (opcjonalna mapa)",
+          "cloud_user_id": "Xiaomi Cloud User ID (opcjonalna mapa)",
+          "cloud_ssecurity": "Xiaomi Cloud ssecurity (opcjonalna mapa)",
+          "cloud_service_token": "Xiaomi Cloud serviceToken (opcjonalna mapa)",
+          "map_poll_interval": "Interwał odświeżania mapy (sekundy)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "clean_mode": {
+        "name": "Tryb sprzątania",
+        "state": {
+          "both_work": "Odkurzanie + mop",
+          "only_sweep": "Tylko odkurzanie",
+          "only_mop": "Tylko mopowanie",
+          "sweep_first": "Najpierw odkurz",
+          "custom": "Własny"
+        }
+      },
+      "fan_mode": {
+        "name": "Moc ssania",
+        "state": {
+          "quiet": "Cichy",
+          "standard": "Standard",
+          "strong": "Mocny",
+          "turbo": "Turbo"
+        }
+      },
+      "water_mode": {
+        "name": "Ilość wody mopowania",
+        "state": {
+          "low": "Niska",
+          "medium": "Średnia",
+          "high": "Wysoka"
+        }
+      },
+      "clean_count": {
+        "name": "Liczba przejazdów"
+      },
+      "fine_drag": {
+        "name": "Dokładność trasy mopowania",
+        "state": {
+          "fast": "Szybka",
+          "daily": "Codzienna",
+          "fine": "Dokładna"
+        }
+      },
+      "carpet_prefer": {
+        "name": "Strategia dywanów",
+        "state": {
+          "adaptive": "Unoszenie mopów (Adaptacyjny)",
+          "evade": "Omijaj dywany",
+          "only": "Tylko odkurzaj dywany",
+          "ignore": "Ignoruj dywany"
+        }
+      },
+      "dust_collection_freq": {
+        "name": "Częstotliwość opróżniania kurzu",
+        "state": {
+          "off": "Wyłączone",
+          "every_time": "Po każdym sprzątaniu",
+          "low": "Rzadko (co 3 cykle)",
+          "medium": "Średnio (co 2 cykle)",
+          "high": "Często"
+        }
+      },
+      "mop_wash_freq": {
+        "name": "Częstotliwość mycia mopów",
+        "state": {
+          "5m": "5 min",
+          "10m": "10 min",
+          "15m": "15 min"
+        }
+      },
+      "mop_wash_temp": {
+        "name": "Temperatura mycia mopów",
+        "state": {
+          "normal": "Zimna / Normalna",
+          "low": "Ciepła",
+          "high": "Gorąca"
+        }
+      },
+      "drying_time": {
+        "name": "Czas suszenia mopów",
+        "state": {
+          "2h": "2 godziny",
+          "3h": "3 godziny",
+          "4h": "4 godziny"
+        }
+      }
+    },
+    "switch": {
+      "drying_switch": {
+        "name": "Automatyczne suszenie mopów"
+      },
+      "mop_augment": {
+        "name": "Intensywne mopowanie"
+      },
+      "auto_solution": {
+        "name": "Automatyczne dozowanie płynu"
+      },
+      "disturb_switch": {
+        "name": "Tryb Nie przeszkadzać"
+      },
+      "break_clean_switch": {
+        "name": "Wznawianie po doładowaniu"
+      },
+      "child_lock": {
+        "name": "Blokada rodzicielska"
+      },
+      "carpet_boost": {
+        "name": "Zwiększenie mocy na dywanach"
+      },
+      "carpet_clean_twice": {
+        "name": "Podwójne sprzątanie dywanów"
+      },
+      "carpet_clean_first": {
+        "name": "Dywany w pierwszej kolejności"
+      },
+      "save_map_switch": {
+        "name": "Zapisywanie mapy"
+      },
+      "multifloor_switch": {
+        "name": "Mapy wielopiętrowe"
+      },
+      "erp_switch": {
+        "name": "Oszczędzanie energii ErP"
+      }
+    },
+    "number": {
+      "voice_volume": {
+        "name": "Głośność komunikatów"
+      }
+    },
+    "button": {
+      "stop_clean": {
+        "name": "Zakończ zadanie"
+      },
+      "locate_robot": {
+        "name": "Zlokalizuj robota"
+      },
+      "fast_building": {
+        "name": "Szybkie mapowanie"
+      },
+      "wash_mop": {
+        "name": "Umyj mopy"
+      },
+      "dry_mop": {
+        "name": "Wysusz mopy"
+      },
+      "collect_dust": {
+        "name": "Opróżnij kurz"
+      },
+      "refresh_map": {
+        "name": "Odśwież mapę z chmury"
+      },
+      "reset_roll_brush": {
+        "name": "Resetuj szczotkę główną"
+      },
+      "reset_side_brush": {
+        "name": "Resetuj szczotkę boczną"
+      },
+      "reset_filter": {
+        "name": "Resetuj filtr HEPA"
+      },
+      "reset_mop": {
+        "name": "Resetuj nakładki mopujące"
+      },
+      "reset_dustbag": {
+        "name": "Resetuj worek na kurz"
+      }
+    },
+    "sensor": {
+      "battery": {
+        "name": "Bateria"
+      },
+      "detailed_status": {
+        "name": "Szczegółowy status",
+        "state": {
+          "idle": "Gotowy",
+          "busy": "Zajęty",
+          "delay": "Oczekiwanie",
+          "mopping": "Mopowanie",
+          "sweeping_and_mopping": "Odkurzanie i mopowanie",
+          "paused": "Wstrzymany",
+          "sweeping": "Odkurzanie",
+          "error": "Błąd",
+          "charging": "Ładowanie",
+          "go_charging": "Powrót do stacji",
+          "break_charging": "Ładowanie przed wznowieniem",
+          "go_wash": "Powrót na mycie mopów",
+          "charged": "Naładowany",
+          "building_map": "Szybkie mapowanie",
+          "updating": "Aktualizacja firmware",
+          "sleeping": "Uśpiony",
+          "relocation": "Pozycjonowanie",
+          "station_working": "Praca stacji bazowej",
+          "mapping_pause": "Mapowanie wstrzymane",
+          "go_charge_break": "Powrót na doładowanie",
+          "wash_break": "Mycie mopów (przerwa)",
+          "linking_device": "Łączenie urządzenia",
+          "go_dust": "Powrót na opróżnianie kurzu"
+        }
+      },
+      "clean_type_status": {
+        "name": "Stan zadania",
+        "state": {
+          "none": "Brak",
+          "idle": "Bezczynny",
+          "full_clean": "Pełne sprzątanie",
+          "full_pause": "Pełne (pauza)",
+          "full_resume": "Pełne (wznowione)",
+          "qmap": "Szybkie mapowanie",
+          "qmap_pause": "Mapowanie (pauza)",
+          "qmap_resume": "Mapowanie (wznowione)",
+          "area_clean": "Sprzątanie pokoi",
+          "area_pause": "Pokoje (pauza)",
+          "area_resume": "Pokoje (wznowione)",
+          "zone_clean": "Sprzątanie strefy",
+          "zone_pause": "Strefa (pauza)",
+          "zone_resume": "Strefa (wznowiona)",
+          "carpet_clean": "Sprzątanie dywanów",
+          "carpet_pause": "Dywany (pauza)",
+          "carpet_resume": "Dywany (wznowione)",
+          "spot_clean": "Sprzątanie punktowe",
+          "spot_pause": "Punktowe (pauza)"
+        }
+      },
+      "return_status": {
+        "name": "Status powrotu",
+        "state": {
+          "none": "Brak",
+          "idle": "Bezczynny",
+          "run": "Wraca",
+          "pause": "Powrót wstrzymany",
+          "resume": "Powrót wznowiony"
+        }
+      },
+      "robot_station_activity": {
+        "name": "Aktywność stacji"
+      },
+      "clean_time": {
+        "name": "Czas sprzątania"
+      },
+      "clean_area": {
+        "name": "Posprzątana powierzchnia"
+      },
+      "total_clean_time": {
+        "name": "Łączny czas pracy"
+      },
+      "total_clean_area": {
+        "name": "Łączna powierzchnia"
+      },
+      "total_clean_count": {
+        "name": "Łączna liczba cykli"
+      },
+      "robot_error": {
+        "name": "Błąd robota"
+      },
+      "station_error": {
+        "name": "Błąd stacji"
+      },
+      "message": {
+        "name": "Komunikat"
+      },
+      "clean_water_cistern": {
+        "name": "Zbiornik wody czystej",
+        "state": {
+          "normal": "OK",
+          "uninstalled": "Brak zbiornika",
+          "unusable": "Brak wody / błąd",
+          "fluid_low": "Niski poziom"
+        }
+      },
+      "drain_cistern": {
+        "name": "Zbiornik wody brudnej",
+        "state": {
+          "normal": "OK",
+          "uninstalled": "Brak zbiornika",
+          "unusable": "Pełny / błąd",
+          "fluid_low": "Niski poziom"
+        }
+      },
+      "dust_bag": {
+        "name": "Worek na kurz",
+        "state": {
+          "normal": "OK",
+          "uninstalled": "Brak worka",
+          "unusable": "Pełny / błąd",
+          "fluid_low": "Niski poziom"
+        }
+      },
+      "mop_clean_tank": {
+        "name": "Taca mycia mopów",
+        "state": {
+          "normal": "OK",
+          "uninstalled": "Brak tacy",
+          "unusable": "Przepełniona / błąd",
+          "fluid_low": "Niski poziom"
+        }
+      },
+      "active_clean_values": {
+        "name": "Aktywny cel sprzątania"
+      },
+      "consumable_side_brush": {
+        "name": "Szczotka boczna"
+      },
+      "consumable_roll_brush": {
+        "name": "Szczotka główna"
+      },
+      "consumable_filter": {
+        "name": "Filtr HEPA"
+      },
+      "consumable_mop": {
+        "name": "Nakładki mopujące"
+      },
+      "consumable_dustbag": {
+        "name": "Worek na kurz (zużycie)"
+      },
+      "consumable_engine_sensor": {
+        "name": "Czujniki robota"
+      },
+      "consumable_mop_trough": {
+        "name": "Taca mycia mopów (zużycie)"
+      },
+      "dnd_schedule": {
+        "name": "Harmonogram Nie przeszkadzać"
+      },
+      "wifi_rssi": {
+        "name": "Sygnał Wi-Fi"
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Problem"
+      },
+      "maintenance_needed": {
+        "name": "Wymagana konserwacja"
+      },
+      "clean_water_problem": {
+        "name": "Problem zbiornika wody czystej"
+      },
+      "drain_tank_problem": {
+        "name": "Problem zbiornika wody brudnej"
+      },
+      "dust_bag_problem": {
+        "name": "Problem worka na kurz"
+      },
+      "mop_tray_problem": {
+        "name": "Problem tacy mycia mopów"
+      }
+    },
+    "image": {
+      "map": {
+        "name": "Mapa"
+      }
+    }
+  }
+}

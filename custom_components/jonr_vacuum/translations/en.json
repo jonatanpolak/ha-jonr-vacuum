@@ -1,0 +1,403 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Jonr P20 Pro",
+        "description": "Enter the local IP address and 32-character miIO token for your Jonr vacuum.",
+        "data": {
+          "host": "Host IP address",
+          "token": "32-char miIO token",
+          "port": "UDP port",
+          "name": "Device name"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Jonr P20 Pro",
+        "description": "Update IP address, miIO token, or UDP port.",
+        "data": {
+          "host": "Host IP address",
+          "token": "32-char miIO token",
+          "port": "UDP port"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect over UDP/54321.",
+      "invalid_auth": "Invalid miIO token (checksum or decryption failed).",
+      "invalid_token": "Token must be a 32-character hex string.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "Vacuum is already configured.",
+      "unique_id_mismatch": "Device MAC/model does not match existing entry."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Jonr Vacuum options",
+        "data": {
+          "scan_interval": "Polling interval (seconds)",
+          "chunk_size": "MIoT property batch size (1-16)",
+          "rooms_map": "Room names (e.g. 3=Living Room, 4=Kitchen)",
+          "cloud_region": "Xiaomi Cloud region (optional map)",
+          "cloud_user_id": "Xiaomi Cloud User ID (optional map)",
+          "cloud_ssecurity": "Xiaomi Cloud ssecurity (optional map)",
+          "cloud_service_token": "Xiaomi Cloud serviceToken (optional map)",
+          "map_poll_interval": "Map refresh interval (seconds)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "clean_mode": {
+        "name": "Clean mode",
+        "state": {
+          "both_work": "Vacuum & mop",
+          "only_sweep": "Vacuum only",
+          "only_mop": "Mop only",
+          "sweep_first": "Vacuum then mop",
+          "custom": "Custom"
+        }
+      },
+      "fan_mode": {
+        "name": "Suction power",
+        "state": {
+          "quiet": "Quiet",
+          "standard": "Standard",
+          "strong": "Strong",
+          "turbo": "Turbo"
+        }
+      },
+      "water_mode": {
+        "name": "Mop water level",
+        "state": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        }
+      },
+      "clean_count": {
+        "name": "Clean passes"
+      },
+      "fine_drag": {
+        "name": "Mop route precision",
+        "state": {
+          "fast": "Fast",
+          "daily": "Daily",
+          "fine": "Fine"
+        }
+      },
+      "carpet_prefer": {
+        "name": "Carpet strategy",
+        "state": {
+          "adaptive": "Auto mop lift (Adaptive)",
+          "evade": "Avoid carpets",
+          "only": "Vacuum carpets only",
+          "ignore": "Ignore carpets"
+        }
+      },
+      "dust_collection_freq": {
+        "name": "Auto dust empty frequency",
+        "state": {
+          "off": "Off",
+          "every_time": "After every clean",
+          "low": "Low (every 3 cycles)",
+          "medium": "Medium (every 2 cycles)",
+          "high": "High"
+        }
+      },
+      "mop_wash_freq": {
+        "name": "Mop wash interval",
+        "state": {
+          "5m": "5 min",
+          "10m": "10 min",
+          "15m": "15 min"
+        }
+      },
+      "mop_wash_temp": {
+        "name": "Mop wash water temperature",
+        "state": {
+          "normal": "Normal / Cold",
+          "low": "Warm",
+          "high": "Hot"
+        }
+      },
+      "drying_time": {
+        "name": "Mop drying duration",
+        "state": {
+          "2h": "2 hours",
+          "3h": "3 hours",
+          "4h": "4 hours"
+        }
+      }
+    },
+    "switch": {
+      "drying_switch": {
+        "name": "Auto mop drying"
+      },
+      "mop_augment": {
+        "name": "Mop augment"
+      },
+      "auto_solution": {
+        "name": "Auto detergent solution"
+      },
+      "disturb_switch": {
+        "name": "Do Not Disturb"
+      },
+      "break_clean_switch": {
+        "name": "Resume after recharge"
+      },
+      "child_lock": {
+        "name": "Child lock"
+      },
+      "carpet_boost": {
+        "name": "Carpet suction boost"
+      },
+      "carpet_clean_twice": {
+        "name": "Clean carpets twice"
+      },
+      "carpet_clean_first": {
+        "name": "Clean carpets first"
+      },
+      "save_map_switch": {
+        "name": "Save map"
+      },
+      "multifloor_switch": {
+        "name": "Multi-floor maps"
+      },
+      "erp_switch": {
+        "name": "ErP power saving"
+      }
+    },
+    "number": {
+      "voice_volume": {
+        "name": "Voice volume"
+      }
+    },
+    "button": {
+      "stop_clean": {
+        "name": "Stop & clear task"
+      },
+      "locate_robot": {
+        "name": "Locate robot"
+      },
+      "fast_building": {
+        "name": "Quick map build"
+      },
+      "wash_mop": {
+        "name": "Wash mop pads"
+      },
+      "dry_mop": {
+        "name": "Dry mop pads"
+      },
+      "collect_dust": {
+        "name": "Empty dustbin"
+      },
+      "refresh_map": {
+        "name": "Refresh cloud map"
+      },
+      "reset_roll_brush": {
+        "name": "Reset main brush counter"
+      },
+      "reset_side_brush": {
+        "name": "Reset side brush counter"
+      },
+      "reset_filter": {
+        "name": "Reset HEPA filter counter"
+      },
+      "reset_mop": {
+        "name": "Reset mop pads counter"
+      },
+      "reset_dustbag": {
+        "name": "Reset dust bag counter"
+      }
+    },
+    "sensor": {
+      "battery": {
+        "name": "Battery"
+      },
+      "detailed_status": {
+        "name": "Detailed status",
+        "state": {
+          "idle": "Idle",
+          "busy": "Busy",
+          "delay": "Delayed",
+          "mopping": "Mopping",
+          "sweeping_and_mopping": "Vacuuming & mopping",
+          "paused": "Paused",
+          "sweeping": "Vacuuming",
+          "error": "Error",
+          "charging": "Charging",
+          "go_charging": "Returning to dock",
+          "break_charging": "Recharge to resume",
+          "go_wash": "Returning to wash mops",
+          "charged": "Charged",
+          "building_map": "Building map",
+          "updating": "Updating firmware",
+          "sleeping": "Sleeping",
+          "relocation": "Positioning",
+          "station_working": "Dock working",
+          "mapping_pause": "Mapping paused",
+          "go_charge_break": "Returning for recharge",
+          "wash_break": "Washing mops (break)",
+          "linking_device": "Linking",
+          "go_dust": "Returning to empty dust"
+        }
+      },
+      "clean_type_status": {
+        "name": "Task state",
+        "state": {
+          "none": "None",
+          "idle": "Idle",
+          "full_clean": "Full clean",
+          "full_pause": "Full clean (paused)",
+          "full_resume": "Full clean (resumed)",
+          "qmap": "Quick map",
+          "qmap_pause": "Quick map (paused)",
+          "qmap_resume": "Quick map (resumed)",
+          "area_clean": "Room clean",
+          "area_pause": "Room clean (paused)",
+          "area_resume": "Room clean (resumed)",
+          "zone_clean": "Zone clean",
+          "zone_pause": "Zone clean (paused)",
+          "zone_resume": "Zone clean (resumed)",
+          "carpet_clean": "Carpet clean",
+          "carpet_pause": "Carpet clean (paused)",
+          "carpet_resume": "Carpet clean (resumed)",
+          "spot_clean": "Spot clean",
+          "spot_pause": "Spot clean (paused)"
+        }
+      },
+      "return_status": {
+        "name": "Return status",
+        "state": {
+          "none": "None",
+          "idle": "Idle",
+          "run": "Returning",
+          "pause": "Paused",
+          "resume": "Resumed"
+        }
+      },
+      "robot_station_activity": {
+        "name": "Dock activity"
+      },
+      "clean_time": {
+        "name": "Clean time"
+      },
+      "clean_area": {
+        "name": "Clean area"
+      },
+      "total_clean_time": {
+        "name": "Total clean time"
+      },
+      "total_clean_area": {
+        "name": "Total clean area"
+      },
+      "total_clean_count": {
+        "name": "Total cleans"
+      },
+      "robot_error": {
+        "name": "Robot error"
+      },
+      "station_error": {
+        "name": "Dock error"
+      },
+      "message": {
+        "name": "Status message"
+      },
+      "clean_water_cistern": {
+        "name": "Clean water tank",
+        "state": {
+          "normal": "OK",
+          "uninstalled": "Not installed",
+          "unusable": "Empty / Error",
+          "fluid_low": "Low"
+        }
+      },
+      "drain_cistern": {
+        "name": "Dirty water tank",
+        "state": {
+          "normal": "OK",
+          "uninstalled": "Not installed",
+          "unusable": "Full / Error",
+          "fluid_low": "Low"
+        }
+      },
+      "dust_bag": {
+        "name": "Dust bag",
+        "state": {
+          "normal": "OK",
+          "uninstalled": "Not installed",
+          "unusable": "Full / Error",
+          "fluid_low": "Low"
+        }
+      },
+      "mop_clean_tank": {
+        "name": "Mop wash tray",
+        "state": {
+          "normal": "OK",
+          "uninstalled": "Not installed",
+          "unusable": "Full / Error",
+          "fluid_low": "Low"
+        }
+      },
+      "active_clean_values": {
+        "name": "Active clean target"
+      },
+      "consumable_side_brush": {
+        "name": "Side brush remaining"
+      },
+      "consumable_roll_brush": {
+        "name": "Main brush remaining"
+      },
+      "consumable_filter": {
+        "name": "HEPA filter remaining"
+      },
+      "consumable_mop": {
+        "name": "Mop pads remaining"
+      },
+      "consumable_dustbag": {
+        "name": "Dust bag remaining"
+      },
+      "consumable_engine_sensor": {
+        "name": "Sensors remaining"
+      },
+      "consumable_mop_trough": {
+        "name": "Mop tray remaining"
+      },
+      "dnd_schedule": {
+        "name": "Do Not Disturb schedule"
+      },
+      "wifi_rssi": {
+        "name": "Wi-Fi signal"
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Problem"
+      },
+      "maintenance_needed": {
+        "name": "Maintenance needed"
+      },
+      "clean_water_problem": {
+        "name": "Clean water tank issue"
+      },
+      "drain_tank_problem": {
+        "name": "Dirty water tank issue"
+      },
+      "dust_bag_problem": {
+        "name": "Dust bag issue"
+      },
+      "mop_tray_problem": {
+        "name": "Mop tray issue"
+      }
+    },
+    "image": {
+      "map": {
+        "name": "Map"
+      }
+    }
+  }
+}

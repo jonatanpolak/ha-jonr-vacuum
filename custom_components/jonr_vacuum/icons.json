@@ -1,0 +1,82 @@
+{
+  "entity": {
+    "button": {
+      "stop_clean": {
+        "default": "mdi:stop-circle-outline"
+      },
+      "locate_robot": {
+        "default": "mdi:map-marker-radius"
+      },
+      "fast_building": {
+        "default": "mdi:floor-plan"
+      },
+      "wash_mop": {
+        "default": "mdi:water-sync"
+      },
+      "dry_mop": {
+        "default": "mdi:fan"
+      },
+      "collect_dust": {
+        "default": "mdi:delete-empty"
+      },
+      "refresh_map": {
+        "default": "mdi:map-search"
+      }
+    },
+    "select": {
+      "clean_mode": {
+        "default": "mdi:robot-vacuum"
+      },
+      "fan_mode": {
+        "default": "mdi:fan"
+      },
+      "water_mode": {
+        "default": "mdi:water"
+      },
+      "clean_count": {
+        "default": "mdi:repeat"
+      },
+      "fine_drag": {
+        "default": "mdi:map-marker-path"
+      },
+      "carpet_prefer": {
+        "default": "mdi:rug"
+      },
+      "dust_collection_freq": {
+        "default": "mdi:delete-clock"
+      },
+      "mop_wash_freq": {
+        "default": "mdi:timer-cog-outline"
+      },
+      "mop_wash_temp": {
+        "default": "mdi:thermometer-water"
+      },
+      "drying_time": {
+        "default": "mdi:hair-dryer"
+      }
+    },
+    "sensor": {
+      "robot_error": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "station_error": {
+        "default": "mdi:home-alert"
+      },
+      "message": {
+        "default": "mdi:message-alert-outline"
+      },
+      "clean_water_cistern": {
+        "default": "mdi:water-check"
+      },
+      "drain_cistern": {
+        "default": "mdi:water-alert"
+      },
+      "dust_bag": {
+        "default": "mdi:bag-personal"
+      },
+      "mop_clean_tank": {
+        "default": "mdi:tray"
+      }
+    }
+  }
+}

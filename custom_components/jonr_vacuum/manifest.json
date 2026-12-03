@@ -1,0 +1,14 @@
+{
+  "domain": "jonr_vacuum",
+  "name": "Jonr Vacuum",
+  "codeowners": ["@jonatanpolak"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/jonatanpolak/ha-jonr-vacuum",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/jonatanpolak/ha-jonr-vacuum/issues",
+  "loggers": ["custom_components.jonr_vacuum"],
+  "requirements": [],
+  "version": "1.0.0"
+}
