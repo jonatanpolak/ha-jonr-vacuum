@@ -1,6 +1,7 @@
 {
   "domain": "jonr_vacuum",
   "name": "Jonr Vacuum",
+  "categories": ["appliances_cleaning.cleaning"],
   "codeowners": ["@jonatanpolak"],
   "config_flow": true,
   "dependencies": ["http"],
@@ -10,5 +11,5 @@
   "issue_tracker": "https://github.com/jonatanpolak/ha-jonr-vacuum/issues",
   "loggers": ["custom_components.jonr_vacuum"],
   "requirements": [],
-  "version": "1.0.0"
+  "version": "1.0.1"
 }
