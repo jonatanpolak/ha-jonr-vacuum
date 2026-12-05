@@ -191,6 +191,66 @@ class JonrMiIOClient:
         finally:
             transport.close()
 
+    def _record_stamp(self, stamp: int) -> None:
+        self._device_stamp = stamp
+        self._last_stamp_monotonic = time.monotonic()
+
+    def _bump_msg_id(self, delta: int = 1) -> int:
+        current = self._next_id
+        nxt = current + delta
+        self._next_id = 1 if nxt >= 999_999_999 else nxt
+        return current
+
+    async def _prepare_retry_unlocked(
+        self, reason: str, *, sleep_s: float = 0.05, rehandshake: bool = False
+    ) -> None:
+        _LOGGER.debug("%s; retrying miIO request", reason)
+        self._bump_msg_id(100)
+        if sleep_s > 0:
+            await asyncio.sleep(sleep_s)
+        if rehandshake:
+            try:
+                await self._handshake_unlocked(retries=1)
+            except MiIOError:
+                pass
+
+    def _decode_response_body(
+        self,
+        raw: bytes,
+        length: int,
+        resp_stamp: int,
+        encrypted: bytes,
+        method: str,
+        msg_id: int,
+    ) -> dict[str, Any]:
+        """Validate MD5 checksum, decrypt AES payload, and verify message id."""
+        if length == 32 or not encrypted:
+            self._record_stamp(resp_stamp)
+            raise MiIOProtocolError(f"Empty miIO payload for {method}")
+
+        expected_checksum = hashlib.md5(
+            raw[:16] + self.token_bytes + encrypted
+        ).digest()
+        if raw[16:32] != expected_checksum:
+            raise MiIOAuthError(
+                "miIO MD5 checksum mismatch — verify device token"
+            )
+
+        self._record_stamp(resp_stamp)
+        try:
+            decoded = decrypt_miio_payload(self.token_bytes, encrypted)
+        except (MiIOAuthError, MiIOProtocolError) as err:
+            raise MiIOProtocolError(
+                f"Corrupted miIO payload for {method}: {err}"
+            ) from err
+
+        resp_id = decoded.get("id")
+        if resp_id is not None and resp_id != msg_id:
+            raise MiIOProtocolError(
+                f"miIO response id mismatch for {method}: expected {msg_id}, got {resp_id}"
+            )
+        return decoded
+
     async def _handshake_unlocked(self, retries: int = 3) -> tuple[int, int]:
         last_exc: Exception | None = None
         for _ in range(retries):
@@ -204,8 +264,7 @@ class JonrMiIOClient:
 
             _, _, _, device_id, stamp, _ = parse_miio_header(raw)
             self._device_id = device_id
-            self._device_stamp = stamp
-            self._last_stamp_monotonic = time.monotonic()
+            self._record_stamp(stamp)
             self._discovered = True
             return device_id, stamp
 
@@ -223,8 +282,7 @@ class JonrMiIOClient:
 
         last_exc: Exception | None = None
         for attempt in range(retries + 1):
-            msg_id = self._next_id
-            self._next_id += 1
+            msg_id = self._bump_msg_id(1)
             elapsed = max(1, int(time.monotonic() - self._last_stamp_monotonic))
             send_stamp = self._device_stamp + elapsed
             payload = {"id": msg_id, "method": method, "params": params}
@@ -239,9 +297,12 @@ class JonrMiIOClient:
                 raw = await self._udp_exchange(packet)
             except TimeoutError as err:
                 last_exc = err
-                self._next_id += 100
                 if attempt < retries:
-                    await self._handshake_unlocked(retries=1)
+                    await self._prepare_retry_unlocked(
+                        f"Timed out waiting for {method}",
+                        sleep_s=0.0,
+                        rehandshake=True,
+                    )
                     continue
                 raise MiIOTimeoutError(
                     f"Timed out waiting for {method} from {self.host}:{self.port}"
@@ -249,19 +310,28 @@ class JonrMiIOClient:
             except OSError as err:
                 raise MiIOError(f"UDP socket error during {method}: {err}") from err
 
-            _, length, _, _, resp_stamp, encrypted = parse_miio_header(raw)
-            if length > 32:
-                expected_checksum = hashlib.md5(
-                    raw[:16] + self.token_bytes + encrypted
-                ).digest()
-                if raw[16:32] != expected_checksum:
-                    raise MiIOAuthError(
-                        "miIO MD5 checksum mismatch — verify device token"
+            try:
+                _, length, _, _, resp_stamp, encrypted = parse_miio_header(raw)
+            except MiIOProtocolError as err:
+                last_exc = err
+                if attempt < retries:
+                    await self._prepare_retry_unlocked(
+                        f"Invalid miIO header for {method}: {err}",
+                        rehandshake=True,
                     )
+                    continue
+                raise
 
-            decoded = decrypt_miio_payload(self.token_bytes, encrypted)
-            self._device_stamp = resp_stamp
-            self._last_stamp_monotonic = time.monotonic()
+            try:
+                decoded = self._decode_response_body(
+                    raw, length, resp_stamp, encrypted, method, msg_id
+                )
+            except MiIOProtocolError as err:
+                last_exc = err
+                if attempt < retries:
+                    await self._prepare_retry_unlocked(str(err))
+                    continue
+                raise
 
             if decoded.get("error") is not None:
                 raise MiIOProtocolError(

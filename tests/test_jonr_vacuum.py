@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import hashlib
 import json
 from pathlib import Path
 import struct
 import sys
 import types
 import unittest
+from unittest.mock import AsyncMock, patch
 
 
 def _install_ha_stub() -> None:
@@ -37,7 +40,10 @@ from custom_components.jonr_vacuum.cloud_map import (  # noqa: E402
 )
 from custom_components.jonr_vacuum.miio_protocol import (  # noqa: E402
     HELLO_PACKET,
+    JonrMiIOClient,
     MiIOAuthError,
+    MiIOProtocolError,
+    _aes_cbc_encrypt,
     build_miio_packet,
     decrypt_miio_payload,
     encrypt_miio_payload,
@@ -249,3 +255,241 @@ class TestXtlCloudMap(unittest.TestCase):
         self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
         ihdr_w, ihdr_h = struct.unpack(">II", png[16:24])
         self.assertEqual((ihdr_w, ihdr_h), (20, 24))
+
+
+class TestJonrMiIOClient(unittest.IsolatedAsyncioTestCase):
+    """Test JonrMiIOClient retry behavior on transient corrupted miIO frames."""
+
+    TOKEN_HEX = "00112233445566778899aabbccddeeff"
+    WRONG_TOKEN_HEX = "ffeeddccbbaa99887766554433221100"
+    DEVICE_ID = 0x12345678
+
+    @classmethod
+    def _token_bytes(cls) -> bytes:
+        return bytes.fromhex(cls.TOKEN_HEX)
+
+    @classmethod
+    def _corrupted_padding_ciphertext(cls) -> bytes:
+        token = cls._token_bytes()
+        key = hashlib.md5(token).digest()
+        iv = hashlib.md5(key + token).digest()
+        enc = bytearray(_aes_cbc_encrypt(key, iv, b"{" + b"a" * 20 + b"}"))
+        enc[15] ^= 0xFF  # Corrupt last byte of decrypted second block so PKCS7 fails.
+        return bytes(enc)
+
+    @classmethod
+    def _invalid_json_ciphertext(cls) -> bytes:
+        token = cls._token_bytes()
+        key = hashlib.md5(token).digest()
+        iv = hashlib.md5(key + token).digest()
+        return _aes_cbc_encrypt(key, iv, b"not-json\x00")
+
+    @classmethod
+    def _reply_packet(
+        cls,
+        payload: dict[str, object],
+        *,
+        stamp: int = 101,
+        token: bytes | None = None,
+    ) -> bytes:
+        tok = token or cls._token_bytes()
+        return build_miio_packet(
+            tok, cls.DEVICE_ID, stamp, encrypt_miio_payload(tok, payload)
+        )
+
+    @classmethod
+    def _hello_reply(cls, stamp: int = 100) -> bytes:
+        return build_miio_packet(cls._token_bytes(), cls.DEVICE_ID, stamp, b"")
+
+    def _make_client(self) -> JonrMiIOClient:
+        return JonrMiIOClient("192.0.2.10", self.TOKEN_HEX)
+
+    def _read_req_id(self, packet: bytes) -> int:
+        _, _, _, _, _, enc = parse_miio_header(packet)
+        return int(decrypt_miio_payload(self._token_bytes(), enc)["id"])
+
+    async def test_retry_on_corrupted_padding_after_valid_md5(self) -> None:
+        client = self._make_client()
+        seen_ids: list[int] = []
+        calls = 0
+
+        async def fake_exchange(packet: bytes) -> bytes:
+            nonlocal calls
+            calls += 1
+            if packet == HELLO_PACKET:
+                return self._hello_reply(100)
+            req_id = self._read_req_id(packet)
+            seen_ids.append(req_id)
+            if len(seen_ids) == 1:
+                return build_miio_packet(
+                    self._token_bytes(),
+                    self.DEVICE_ID,
+                    101,
+                    self._corrupted_padding_ciphertext(),
+                )
+            return self._reply_packet(
+                {"id": req_id, "result": {"model": "xtl.vacuum.xm2216"}},
+                stamp=102,
+            )
+
+        with (
+            patch.object(client, "_udp_exchange", side_effect=fake_exchange),
+            patch("asyncio.sleep", new_callable=AsyncMock),
+        ):
+            info = await client.async_info()
+
+        self.assertEqual(info, {"model": "xtl.vacuum.xm2216"})
+        self.assertEqual(calls, 3)
+        self.assertEqual(len(seen_ids), 2)
+        self.assertNotEqual(seen_ids[0], seen_ids[1])
+
+    async def test_retry_on_invalid_json_after_valid_md5(self) -> None:
+        client = self._make_client()
+        send_count = 0
+
+        async def fake_exchange(packet: bytes) -> bytes:
+            nonlocal send_count
+            if packet == HELLO_PACKET:
+                return self._hello_reply(100)
+            send_count += 1
+            req_id = self._read_req_id(packet)
+            if send_count == 1:
+                return build_miio_packet(
+                    self._token_bytes(),
+                    self.DEVICE_ID,
+                    101,
+                    self._invalid_json_ciphertext(),
+                )
+            return self._reply_packet({"id": req_id, "result": {"fw_ver": "4.5.6"}}, stamp=102)
+
+        with (
+            patch.object(client, "_udp_exchange", side_effect=fake_exchange),
+            patch("asyncio.sleep", new_callable=AsyncMock),
+        ):
+            info = await client.async_info()
+
+        self.assertEqual(info, {"fw_ver": "4.5.6"})
+        self.assertEqual(send_count, 2)
+
+    async def test_corrupted_payload_exhausted_raises_protocol_error_not_auth_error(self) -> None:
+        client = self._make_client()
+        send_count = 0
+
+        async def fake_exchange(packet: bytes) -> bytes:
+            nonlocal send_count
+            if packet == HELLO_PACKET:
+                return self._hello_reply(100)
+            send_count += 1
+            return build_miio_packet(
+                self._token_bytes(),
+                self.DEVICE_ID,
+                100 + send_count,
+                self._corrupted_padding_ciphertext(),
+            )
+
+        with (
+            patch.object(client, "_udp_exchange", side_effect=fake_exchange),
+            patch("asyncio.sleep", new_callable=AsyncMock),
+            self.assertRaises(MiIOProtocolError) as ctx,
+        ):
+            await client.async_info()
+
+        self.assertNotIsInstance(ctx.exception, MiIOAuthError)
+        self.assertEqual(send_count, 3)
+
+    async def test_md5_mismatch_raises_auth_error_without_retry(self) -> None:
+        client = self._make_client()
+        wrong_token = bytes.fromhex(self.WRONG_TOKEN_HEX)
+        calls = 0
+
+        async def fake_exchange(packet: bytes) -> bytes:
+            nonlocal calls
+            calls += 1
+            if packet == HELLO_PACKET:
+                return self._hello_reply(100)
+            req_id = self._read_req_id(packet)
+            return self._reply_packet(
+                {"id": req_id, "result": {}},
+                stamp=101,
+                token=wrong_token,
+            )
+
+        with (
+            patch.object(client, "_udp_exchange", side_effect=fake_exchange),
+            patch("asyncio.sleep", new_callable=AsyncMock),
+            self.assertRaises(MiIOAuthError),
+        ):
+            await client.async_info()
+
+        self.assertEqual(calls, 2)
+
+    async def test_retry_on_empty_stamp_sync_frame(self) -> None:
+        client = self._make_client()
+        send_stamps: list[int] = []
+
+        async def fake_exchange(packet: bytes) -> bytes:
+            if packet == HELLO_PACKET:
+                return self._hello_reply(100)
+            _, _, _, _, req_stamp, _ = parse_miio_header(packet)
+            send_stamps.append(req_stamp)
+            req_id = self._read_req_id(packet)
+            if len(send_stamps) == 1:
+                return build_miio_packet(self._token_bytes(), self.DEVICE_ID, 250, b"")
+            return self._reply_packet({"id": req_id, "result": {"ok": True}}, stamp=252)
+
+        with (
+            patch.object(client, "_udp_exchange", side_effect=fake_exchange),
+            patch("asyncio.sleep", new_callable=AsyncMock),
+        ):
+            info = await client.async_info()
+
+        self.assertEqual(info, {"ok": True})
+        self.assertEqual(len(send_stamps), 2)
+        self.assertGreaterEqual(send_stamps[1], 251)
+        self.assertEqual(client._device_stamp, 252)
+
+    async def test_retry_on_response_id_mismatch(self) -> None:
+        client = self._make_client()
+        send_count = 0
+
+        async def fake_exchange(packet: bytes) -> bytes:
+            nonlocal send_count
+            if packet == HELLO_PACKET:
+                return self._hello_reply(100)
+            send_count += 1
+            req_id = self._read_req_id(packet)
+            if send_count == 1:
+                return self._reply_packet({"id": req_id + 999, "result": {"stale": True}})
+            return self._reply_packet({"id": req_id, "result": {"fresh": True}}, stamp=102)
+
+        with (
+            patch.object(client, "_udp_exchange", side_effect=fake_exchange),
+            patch("asyncio.sleep", new_callable=AsyncMock),
+        ):
+            info = await client.async_info()
+
+        self.assertEqual(info, {"fresh": True})
+        self.assertEqual(send_count, 2)
+
+    async def test_device_rpc_error_not_retried(self) -> None:
+        client = self._make_client()
+        calls = 0
+
+        async def fake_exchange(packet: bytes) -> bytes:
+            nonlocal calls
+            calls += 1
+            if packet == HELLO_PACKET:
+                return self._hello_reply(100)
+            req_id = self._read_req_id(packet)
+            return self._reply_packet(
+                {"id": req_id, "error": {"code": -5001, "message": "err"}}
+            )
+
+        with (
+            patch.object(client, "_udp_exchange", side_effect=fake_exchange),
+            patch("asyncio.sleep", new_callable=AsyncMock),
+            self.assertRaises(MiIOProtocolError),
+        ):
+            await client.async_info()
+
+        self.assertEqual(calls, 2)
